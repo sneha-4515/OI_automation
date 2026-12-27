@@ -82,9 +82,15 @@ def download_combined_oi(date: datetime, session: requests.Session = None) -> st
     session = session or get_session()
 
     resp = session.get(zip_url, timeout=15)
-    if resp.status_code != 200 or "zip" not in resp.headers.get("Content-Type", ""):
-        print(f"[warn] No file available for {date_str} (status {resp.status_code})")
+    if resp.status_code == 404:
+        print(f"[warn] No file available for {date_str} (status 404)")
         return None
+    # Anything else unexpected (e.g. NSE blocking us) is a real failure, not a
+    # holiday, so don't let it pass silently.
+    resp.raise_for_status()
+    content_type = resp.headers.get("Content-Type", "")
+    if "zip" not in content_type:
+        raise RuntimeError(f"Expected a zip for {date_str}, got '{content_type}'")
 
     with open(zip_path, "wb") as f:
         f.write(resp.content)
