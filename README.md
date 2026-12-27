@@ -13,7 +13,7 @@ OI_Automation/
 │   └── processed/        # mwpl_history.csv — the growing, de-duplicated dataset
 ├── fetch_nse_data.py     # downloads + extracts the daily NSE zip
 ├── process_data.py       # computes OI%/FutOI% of MWPL, appends to history
-├── run_daily.py          # chains fetch -> process (use this for cron / today's data)
+├── run_daily.py          # chains fetch -> process for any missing recent day (use this for cron)
 ├── backfill_data.py      # fetches & processes a RANGE of past days at once
 ├── dashboard.py          # Streamlit app
 ├── requirements.txt
@@ -31,7 +31,7 @@ pip install -r requirements.txt
 ## Running manually
 
 ```bash
-# Step 1: fetch + process today's file
+# Step 1: fetch + process every recent day that is missing (today included)
 python run_daily.py
 
 # Step 2: launch the dashboard
@@ -40,8 +40,8 @@ streamlit run dashboard.py
 
 ## Getting previous days' data (backfill)
 
-`run_daily.py` only ever fetches **today's** file. If you're starting the
-project mid-way and want history from before today, use `backfill_data.py`
+`run_daily.py` automatically catches up on any weekday missing from the last
+45 days. If you want history from further back, use `backfill_data.py`
 instead — it loops over a date range, downloading and processing each day.
 
 ```bash
@@ -94,7 +94,8 @@ This works by combining two free services:
      ```
    - The `.github/workflows/daily.yml` file is already included — GitHub
      will pick it up automatically once pushed. It runs on weekdays at
-     7:00 PM IST and commits the day's new data back to your repo.
+     7:00 PM IST, and again the next morning at 8:17 AM IST (GitHub can
+     start scheduled jobs hours late), and commits the day's new data back to your repo.
    - You can trigger it manually any time from your repo's **Actions**
      tab → "Daily NSE MWPL Fetch" → **Run workflow** (useful to test it
      works, or to run it right after pushing).

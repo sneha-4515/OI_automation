@@ -3,6 +3,7 @@ name: Daily NSE MWPL Fetch
 on:
   schedule:
     - cron: "30 13 * * 1-5"   # 7:00 PM IST, Mon-Fri (cron runs in UTC)
+    - cron: "47 2 * * 2-6"    # 8:17 AM IST, Tue-Sat: catches the previous day if the evening run was too early or late
   workflow_dispatch: {}        # lets you trigger it manually from the GitHub UI
 
 permissions:
@@ -23,6 +24,7 @@ jobs:
       - run: python run_daily.py
 
       - name: Commit and push updated data
+        if: ${{ !cancelled() }}   # still save the days that worked if another day failed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
